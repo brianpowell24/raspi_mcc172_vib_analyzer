@@ -85,4 +85,4 @@ systemctl is-active hat-vibs.service hat-vibs-mdns.service || {
 }
 echo
 echo "Installed. Next, turn on the Wi-Fi hotspot so a phone can connect:"
-echo "  bash deploy/setup_hotspot.sh <password> [network-name]"
+echo "  bash deploy/setup_hotspot.sh <password>"

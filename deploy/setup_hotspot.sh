@@ -34,7 +34,7 @@ if [[ "${1:-}" == "--off" ]]; then
 fi
 
 PSK="${1:?usage: setup_hotspot.sh <password> [ssid]}"
-SSID="${2:-HatVibs}"
+SSID="${2:-PowerPocketAnalyzer}"
 if (( ${#PSK} < 8 || ${#PSK} > 63 )); then
     echo "password must be 8 to 63 characters" >&2
     exit 1

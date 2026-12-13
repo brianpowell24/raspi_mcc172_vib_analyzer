@@ -52,8 +52,11 @@ A step-by-step build guide with photos is in
 5. Turn on the hotspot. Choose your own password of 8 to 63 characters:
 
    ```bash
-   bash deploy/setup_hotspot.sh <password> <network-name>
+   bash deploy/setup_hotspot.sh <password>
    ```
+
+   The network is named `PowerPocketAnalyzer`. Do not change the name: the
+   app's Join button asks for that network.
 
    If you connected over Wi-Fi, your SSH session ends here. This is expected:
    the Pi's Wi-Fi now runs the hotspot and has left your home network.
@@ -64,7 +67,7 @@ The server and the hotspot start by themselves every time the Pi powers on.
 
 1. Connect the accelerometer to channel 0 on the hat.
 2. Power the Pi from the battery pack and wait about one minute.
-3. On the phone or tablet, join the Wi-Fi network you named in step 5.
+3. On the phone or tablet, join the `PowerPocketAnalyzer` Wi-Fi network with your password from step 5.
    The phone may warn that the network has no internet. Stay connected.
 4. Open the Powers Your Team app and connect to the device. The app finds it
    as `powersyourteam.local`, or at `192.168.2.1`.
