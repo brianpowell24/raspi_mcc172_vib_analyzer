@@ -1,0 +1,8 @@
+{
+  "ch0_gain": 0.740,
+  "ch1_gain": 0.740,
+  "set_on": "2026-12-06",
+  "reference": "NIST-calibrated reference analyzer (calibrated 2026-02-16), same accelerometer, same mount, drill press",
+  "basis": "Reference / hat velocity peak: 120 Hz 0.1347 / 0.1841 = 0.732; 30 Hz 0.0968 / 0.1295 = 0.748; mean 0.740. Three readings each.",
+  "note": "Empirical match to the reference analyzer. The cause of the 1.35x difference is not identified. ch1 was not measured; it uses the ch0 value."
+}

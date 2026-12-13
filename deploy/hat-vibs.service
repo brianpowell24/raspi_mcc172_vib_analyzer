@@ -1,0 +1,14 @@
+[Unit]
+Description=MCC 172 hat vibration server (TCP 5001)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/hat_vibs
+ExecStart=/home/pi/hatenv/bin/python hat_server.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

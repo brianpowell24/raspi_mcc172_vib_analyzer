@@ -1,0 +1,12 @@
+[Unit]
+Description=Publish powersyourteam.local for the hat vibration server
+Wants=network-online.target
+After=avahi-daemon.service network-online.target
+
+[Service]
+ExecStart=/home/pi/hat_vibs/deploy/publish_mdns.sh
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
