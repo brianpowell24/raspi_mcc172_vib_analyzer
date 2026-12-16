@@ -58,6 +58,10 @@ A step-by-step build guide with photos is in
    The network is named `PowerPocketAnalyzer`. Do not change the name: the
    app's Join button asks for that network.
 
+   The script scans for other Wi-Fi networks and takes the least crowded of
+   channels 1, 6 and 11. To force one, add the name and the channel:
+   `bash deploy/setup_hotspot.sh <password> PowerPocketAnalyzer 11`.
+
    If you connected over Wi-Fi, your SSH session ends here. This is expected:
    the Pi's Wi-Fi now runs the hotspot and has left your home network.
 
@@ -88,6 +92,7 @@ python tools/capture_client.py --host 192.168.2.1 --samples 256000
 |---|---|
 | Installer stops with `MCC 172 not found` in the log | Power off. Reseat the hat on the header. Run `daqhats_list_boards`. |
 | Hotspot does not appear | Run `nmcli device` on the Pi. Run `setup_hotspot.sh` again. |
+| App connects in one place and not in another | Other Wi-Fi networks are on the same channel. At that place, connect by Ethernet and run `setup_hotspot.sh` again: it picks the least crowded channel. Keep the phone within a few meters of the unit. |
 | App cannot find the device | Confirm the phone is on the Pi's network. Enter `192.168.2.1` by hand. |
 | Readings are noise only | Check the cable. An open channel reads about 0.0075 g rms of noise. |
 | Need the Pi back on home Wi-Fi | Connect by Ethernet and run `bash deploy/setup_hotspot.sh --off`. |

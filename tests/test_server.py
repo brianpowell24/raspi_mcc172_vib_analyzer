@@ -1,4 +1,4 @@
-import json, socket, threading, pytest
+import json, socket, threading, time, pytest
 from hat_server import serve
 from tests.fakes import FakeSource
 
@@ -62,3 +62,39 @@ def test_survives_accept_oserror(monkeypatch):
     finally:
         stop.set(); t.join(5)
     assert not t.is_alive()
+
+
+def test_ping_answers_while_a_stalled_client_holds_a_capture(server):
+    # A phone that walked out of Wi-Fi range mid-capture: socket open, nothing read.
+    stalled = socket.create_connection(("127.0.0.1", server), timeout=5)
+    stalled.sendall(b"CAPTURE:samples=15000000,rate=256000\n")
+    time.sleep(0.5)
+    try:
+        start = time.monotonic()
+        out = ask(server, "PING\n")
+        assert out[0]["type"] == "pong"
+        assert time.monotonic() - start < 2.0
+    finally:
+        stalled.close()
+
+
+def test_capture_is_refused_quickly_while_the_hat_is_busy(server, monkeypatch):
+    import hat_server
+    monkeypatch.setattr(hat_server, "BUSY_WAIT", 0.5)
+    stalled = socket.create_connection(("127.0.0.1", server), timeout=5)
+    stalled.sendall(b"CAPTURE:samples=15000000,rate=256000\n")
+    time.sleep(0.5)
+    try:
+        out = ask(server, "CAPTURE:samples=1000,rate=256000\n")
+        assert out[0]["type"] == "error" and "busy" in out[0]["message"].lower()
+    finally:
+        stalled.close()
+
+
+def test_capture_works_again_after_the_stalled_client_goes_away(server):
+    stalled = socket.create_connection(("127.0.0.1", server), timeout=5)
+    stalled.sendall(b"CAPTURE:samples=15000000,rate=256000\n")
+    time.sleep(0.5)
+    stalled.close()
+    out = ask(server, "CAPTURE:samples=1000,rate=256000\n")
+    assert sum(len(p["counts"]) for p in out if p["type"] == "data") == 1000

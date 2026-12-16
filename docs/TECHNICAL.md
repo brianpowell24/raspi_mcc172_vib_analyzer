@@ -56,6 +56,16 @@ it may still see the extra 5 s per request.
   `Unsupported rate 4000; this unit streams at 256000 only`.
 - `PING`, `ZERO`, `GET_RATE`, `SET_RATE:<rate>`, `GET_RPM` answer one line each.
 
+Each client is served on its own thread; the hat does one read at a time.
+
+- A `PING` that arrives while another request holds the hat is answered at
+  once: `{"type": "pong", "busy": true, "adc_health": {"error": "busy with another request"}}`.
+  The app shows "connected" from any pong.
+- Any other request waits up to 12 s for the hat, then gets
+  `{"type": "error", "message": "The unit is busy with another request. Try again."}`.
+- A client that stops reading (a phone that left Wi-Fi range in the middle of
+  a capture) is dropped after 10 s, so it cannot hold the hat for long.
+
 ## Logs
 
 ```bash

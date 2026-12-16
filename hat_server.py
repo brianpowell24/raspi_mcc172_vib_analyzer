@@ -15,7 +15,14 @@ log = logging.getLogger("hat_server")
 PORT = 5001
 MAX_REQUEST = 4096
 REQUEST_TIMEOUT = 5.0  # a silent client must not block others for long
-SEND_TIMEOUT = 30.0
+SEND_TIMEOUT = 10.0    # a client that stopped reading (walked out of Wi-Fi range) is dropped
+BUSY_WAIT = 12.0       # how long a request waits for the hat before it is told "busy"
+MAX_CLIENTS = 8
+
+# The hat does one read at a time. Each client has its own thread, so a stalled
+# client holds only this lock, and only until SEND_TIMEOUT.
+_hat = threading.Lock()
+_clients = threading.BoundedSemaphore(MAX_CLIENTS)
 
 
 def _read_line(conn: socket.socket) -> str:
@@ -28,6 +35,10 @@ def _read_line(conn: socket.socket) -> str:
     return buf.split(b"\n", 1)[0].decode("utf-8", errors="replace")
 
 
+def _send(conn: socket.socket, reply: dict) -> None:
+    conn.sendall((json.dumps(reply) + "\n").encode())
+
+
 def _serve_one(conn: socket.socket, addr, source: Source) -> None:
     start = time.monotonic()
     line = ""
@@ -38,14 +49,30 @@ def _serve_one(conn: socket.socket, addr, source: Source) -> None:
             log.info("%s sent no request", addr[0])
             return
         conn.settimeout(SEND_TIMEOUT)
-        for reply in handle(line, source):
-            conn.sendall((json.dumps(reply) + "\n").encode())
+        # PING is how the app shows "connected": it is answered at once even
+        # while another client holds the hat. Everything else waits its turn.
+        is_ping = line.strip() == "PING"
+        if not _hat.acquire(timeout=0 if is_ping else BUSY_WAIT):
+            if is_ping:
+                _send(conn, {"type": "pong", "dual_channel": True, "busy": True,
+                             "adc_health": {"error": "busy with another request"}})
+            else:
+                _send(conn, {"type": "error",
+                             "message": "The unit is busy with another request. Try again."})
+            log.info("%s %r answered busy", addr[0], line[:80])
+            return
+        try:
+            for reply in handle(line, source):
+                _send(conn, reply)
+        finally:
+            _hat.release()
         log.info("%s %r done in %.2fs", addr[0], line[:80], time.monotonic() - start)
     except Exception as exc:  # one bad connection must not stop the server
         log.warning("%s %r failed after %.2fs: %r", addr[0], line[:80],
                     time.monotonic() - start, exc)
     finally:
         conn.close()
+        _clients.release()
 
 
 def serve(source: Source, host: str = "0.0.0.0", port: int = PORT,
@@ -68,7 +95,11 @@ def serve(source: Source, host: str = "0.0.0.0", port: int = PORT,
                 log.warning("accept failed: %r", exc)
                 time.sleep(0.1)
                 continue
-            _serve_one(conn, addr, source)
+            if not _clients.acquire(blocking=False):  # too many open clients
+                conn.close()
+                continue
+            threading.Thread(target=_serve_one, args=(conn, addr, source),
+                             daemon=True).start()
 
 
 def main() -> int:
